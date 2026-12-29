@@ -4,10 +4,7 @@ export const FIELD = { x0: -5.2, x1: 6, y0: -1.6, y1: 17.8 };
 export const LAMPS = [
   ...[[-2.35, 6.9], [-2.62, 7.75], [-2.88, 8.6]].map(([x, y], i) => ({ k: 'whale', i, x, y, s: 'arrow', r: .4, a: .3, c: 0x5fd0ff })),
   ...[[.62, 7.5], [.68, 8.4], [.74, 9.3]].map(([x, y], i) => ({ k: 'chest', i, x, y, s: 'arrow', r: .44, a: -.05, c: 0xffd35a })),
-  ...[0, 1, 2, 3].map(i => ({ k: 'shell', i, x: 3.72 - i * .15, y: 7.3 + i * .8, s: 'dot', r: .22, a: 0, c: 0xff8fae })),
   ...[[-3.82, 4.75], [3.82, 4.75]].map(([x, y], i) => ({ k: 'lane', i, x, y, s: 'star', r: .3, a: 0, c: 0x9dffd8 })),
-  ...[[-1.35, 5.15], [0, 5.15], [1.35, 5.15]].map(([x, y], i) => ({ k: ['jelly', 'shellGoal', 'whaleGoal'][i], i: 0, x, y, s: 'dot', r: .5, a: 0, c: [0xff8df0, 0xffa67a, 0x7ad4ff][i] })),
-  { k: 'spin', i: 0, x: -1.07, y: 9.6, s: 'arrow', r: .3, a: .1, c: 0xb8ff9a },
   ...[0, 1, 2].map(i => ({ k: 'vortex', i, x: -1.55 + i * .62, y: 12.62 + i * .1 - (i === 2 ? .25 : 0), s: 'dot', r: .16, a: 0, c: 0x7df5ff })),
 ];
 export function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -44,32 +41,17 @@ export function fieldArt(glow) {
   const S = 128, W = Math.round((FIELD.x1 - FIELD.x0) * S), H = Math.round((FIELD.y1 - FIELD.y0) * S), k = glow ? .5 : 1, c = canvas(W * k, H * k), g = c.getContext('2d'), R = rng(11);
   g.scale(k, k); const X = x => (x - FIELD.x0) * S, Y = y => (FIELD.y1 - y) * S; g.lineCap = g.lineJoin = 'round';
   if (!glow) {
-    const b = g.createLinearGradient(0, 0, 0, H); [[0, '#58d5d2'], [.18, '#1fa6bd'], [.42, '#0f6f9d'], [.68, '#123f7c'], [1, '#151f52']].forEach(q => b.addColorStop(...q)); g.fillStyle = b; g.fillRect(0, 0, W, H);
+    const b = g.createLinearGradient(0, 0, 0, H); [[0, '#2a94a6'], [.25, '#17708f'], [.55, '#114a78'], [1, '#0f2350']].forEach(q => b.addColorStop(...q)); g.fillStyle = b; g.fillRect(0, 0, W, H);
     // 青海波
-    g.save(); g.lineWidth = 3; const r = 62; for (let j = 0, y = -r; y < H + r; j++, y += r * .5) for (let x = (j % 2) * r - r; x < W + r; x += r * 2) { const f = .05 + .1 * Math.pow(Math.max(0, Math.sin(x * .004 + y * .0022)), 2); g.strokeStyle = `rgba(190,245,255,${f})`; for (const q of [1, .7, .4]) { g.beginPath(); g.arc(x, y + r, r * q, Math.PI, 0); g.stroke(); } } g.restore();
+    g.save(); g.lineWidth = 3; const r = 62; for (let j = 0, y = -r; y < H + r; j++, y += r * .5) for (let x = (j % 2) * r - r; x < W + r; x += r * 2) { const f = .03 + .05 * Math.pow(Math.max(0, Math.sin(x * .004 + y * .0022)), 2); g.strokeStyle = `rgba(190,245,255,${f})`; for (const q of [1, .7, .4]) { g.beginPath(); g.arc(x, y + r, r * q, Math.PI, 0); g.stroke(); } } g.restore();
     // 上からさす光
-    g.save(); g.globalCompositeOperation = 'screen'; for (let i = 0; i < 9; i++) { const x = X(-4 + i * 1.25 + R()), w = 60 + R() * 110, l = H * (.4 + R() * .35), q = g.createLinearGradient(0, 0, 0, l); q.addColorStop(0, 'rgba(190,255,245,.28)'); q.addColorStop(1, 'rgba(190,255,245,0)'); g.fillStyle = q; g.beginPath(); g.moveTo(x, -10); g.lineTo(x + w * .5, -10); g.lineTo(x + w * 1.3 - 180, l); g.lineTo(x - w * .6 - 180, l); g.fill(); } g.restore();
+    g.save(); g.globalCompositeOperation = 'screen'; for (let i = 0; i < 9; i++) { const x = X(-4 + i * 1.25 + R()), w = 60 + R() * 110, l = H * (.4 + R() * .35), q = g.createLinearGradient(0, 0, 0, l); q.addColorStop(0, 'rgba(190,255,245,.1)'); q.addColorStop(1, 'rgba(190,255,245,0)'); g.fillStyle = q; g.beginPath(); g.moveTo(x, -10); g.lineTo(x + w * .5, -10); g.lineTo(x + w * 1.3 - 180, l); g.lineTo(x - w * .6 - 180, l); g.fill(); } g.restore();
     // もわっとした色のかさなり
     g.save(); g.globalCompositeOperation = 'soft-light'; for (const [x, y, r2, col] of [[-3, 7, 3.4, '#8a5cff'], [3.6, 5.8, 3.6, '#ff5fa8'], [0, 12.5, 3.6, '#7dffd0'], [-2, 2.5, 3, '#ff7a5c'], [3, 14, 3, '#ffd27a']]) { const q = g.createRadialGradient(X(x), Y(y), 0, X(x), Y(y), r2 * S); q.addColorStop(0, col); q.addColorStop(1, col + '00'); g.fillStyle = q; g.fillRect(0, 0, W, H); } g.restore();
   }
-  // サンゴ
-  const coral = (x, y, a, l, w, col, dep) => { const x2 = x + Math.cos(a) * l, y2 = y - Math.sin(a) * l; g.lineWidth = w; g.strokeStyle = col; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke(); if (dep > 0) { const n = 2 + (R() < .35 ? 1 : 0); for (let i = 0; i < n; i++) coral(x2, y2, a + (i - (n - 1) / 2) * .7 + (R() - .5) * .35, l * (.72 + R() * .16), w * .74, col, dep - 1); } else { g.fillStyle = col; g.beginPath(); g.arc(x2, y2, w * .9, 0, 7); g.fill(); } };
-  const cor = [[-5.1, 3.2, .75, '#ff6f8d'], [-5.1, 5.6, .3, '#ffa45e'], [5, 4.6, 2.5, '#ff7fb8'], [5, 2.6, 2.3, '#ffb35a'], [-4.9, 6.9, .55, '#c06cff'], [4.9, 11.3, 2.6, '#ff8aa0'], [-1.9, 9.9, 1.1, '#ffb35a'], [-5, 15.2, -.3, '#ff8fc0'], [4.6, 15.8, 3.6, '#c79bff']];
-  for (const [x, y, a, col] of cor) { if (!glow) { g.save(); g.translate(7, 9); g.globalAlpha = .3; const st = R; coral(X(x), Y(y), a, 74, 20, '#05163c', 3); g.restore(); } coral(X(x), Y(y), a, 74, glow ? 5 : 19, col, 3); if (!glow) coral(X(x), Y(y), a + .5, 46, 11, '#ffe2c8', 2); }
-  // 海図の羅針盤
-  const cx = X(0), cy = Y(6.15); g.save(); g.translate(cx, cy);
-  const gold = glow ? '#ffd76a' : '#f4c95d'; g.strokeStyle = gold; g.globalAlpha = glow ? .9 : .85;
-  for (const [r, w] of [[250, 5], [236, 2], [168, 2]]) { g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); }
-  for (let i = 0; i < 72; i++) { const a = i * Math.PI / 36, q = i % 6 ? 226 : 214; g.lineWidth = i % 6 ? 2 : 4; g.beginPath(); g.moveTo(Math.cos(a) * 236, Math.sin(a) * 236); g.lineTo(Math.cos(a) * q, Math.sin(a) * q); g.stroke(); }
-  if (!glow) for (const [n, r1, r2, a0] of [[4, 150, 34, Math.PI / 4], [4, 208, 40, 0]]) for (let i = 0; i < n; i++) for (const s of [-1, 1]) { const a = a0 + i * Math.PI / 2 - Math.PI / 2, b = a + s * Math.PI / 4; g.fillStyle = s > 0 ? '#fff0c2' : (n === 4 && a0 ? '#c98a3a' : '#e8604f'); g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); g.lineTo(Math.cos(b) * r2, Math.sin(b) * r2); g.fill(); }
-  g.restore();
-  // ねらう場所への 海流の線
-  g.save(); g.setLineDash([2, 22]); g.lineWidth = 9; g.strokeStyle = glow ? '#8ff3ff' : 'rgba(225,255,255,.55)';
-  for (const P of [[1.6, 3.4, -1.2, 5.8, -2.7, 9.2], [.2, 3.6, .5, 6.4, .78, 10.1], [-1.6, 3.4, 1.6, 5.2, 3.9, 7.9]]) { g.beginPath(); g.moveTo(X(P[0]), Y(P[1])); g.quadraticCurveTo(X(P[2]), Y(P[3]), X(P[4]), Y(P[5])); g.stroke(); } g.restore();
-  // 魚の群れ・あわ・星
-  const fish = (x, y, s, a, col) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = col; g.beginPath(); g.ellipse(0, 0, s, s * .45, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(-s * .8, 0); g.lineTo(-s * 1.6, -s * .5); g.lineTo(-s * 1.4, 0); g.lineTo(-s * 1.6, s * .5); g.fill(); g.restore(); };
-  for (let i = 0; i < 46; i++) { const t = i / 46, a = -2.6 + t * 2.7, r = 330 + (R() - .5) * 74; fish(X(0) + Math.cos(a) * r, Y(6.15) + Math.sin(a) * r * 1.05, 11 + R() * 8, a + 1.57, glow ? '#66e7ff' : `rgba(225,250,255,${.45 + R() * .4})`); }
-  for (let i = 0; i < (glow ? 420 : 160); i++) { const x = R() * W, y = R() * H, r = glow ? 1 + R() * R() * 6 : 3 + R() * 10; if (glow) { g.fillStyle = ['#7ff6ff', '#b69bff', '#8dffcf', '#ff9be2'][i % 4]; g.globalAlpha = .3 + R() * .7; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } else { g.lineWidth = 2; g.strokeStyle = 'rgba(230,255,255,.35)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); } } g.globalAlpha = 1;
+  // ハリセンボンの およぐ道
+  { const y = Y(7.05), a = X(-1.25), b = X(1.25), r = S * .82; g.strokeStyle = glow ? '#ffe08a' : 'rgba(255,226,150,.5)'; g.lineWidth = 5; g.beginPath(); g.arc(a, y, r, Math.PI / 2, Math.PI * 1.5); g.arc(b, y, r, -Math.PI / 2, Math.PI / 2); g.closePath(); g.stroke(); if (!glow) { g.fillStyle = 'rgba(4,20,56,.28)'; g.fill(); } }
+  if (glow) for (let i = 0; i < 170; i++) { g.fillStyle = ['#7ff6ff', '#b69bff', '#8dffcf'][i % 3]; g.globalAlpha = .25 + R() * .5; g.beginPath(); g.arc(R() * W, R() * H, 1 + R() * R() * 4, 0, 7); g.fill(); } g.globalAlpha = 1;
   // クラゲのまわりの波もん
   for (const [x, y, col] of [[.05, 14.05, '#ff8df0'], [3.25, 13.2, '#8fb0ff'], [1.95, 15.35, '#ffc36b']]) for (let i = 0; i < 3; i++) { g.strokeStyle = col; g.globalAlpha = .75 - i * .22; g.lineWidth = glow ? 5 : 9 - i * 2; g.beginPath(); g.arc(X(x), Y(y), S * (.98 + i * .17), 0, 7); g.stroke(); } g.globalAlpha = 1;
   if (!glow) {

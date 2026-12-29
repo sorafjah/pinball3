@@ -36,6 +36,8 @@ export class Audio2 {
   turtleCatch() { this.tone(300, 620, .16, .3, { rev: .3 }); this.bell(7, .16, .1); }
   turtleToss() { this.tone(170, 760, .24, .42, { type: 'triangle' }); this.bell(12, .2, .06); this.bell(19, .2, .14); }
   bubble() { for (let i = 0; i < 4; i++) this.tone(400 + i * 130, 900 + i * 150, .08, .16, { at: i * .05 }); }
+  puff(n) { this.tone(190 + n * 60, 420 + n * 130, .16, .34, { type: 'triangle' }); this.noise(.14, .2, 900, { f1: 2200 }); this.bell(4 + n * 5, .2, .03); }
+  burst() { this.noise(.4, .5, 1800, { f1: 300, q: .6, rev: .5 }); this.tone(620, 90, .4, .4, { rev: .4 }); [12, 16, 19, 24].forEach((s, i) => this.bell(s, .24, .1 + i * .07)); }
   lane() { this.bell(19, .16, 0, .4); }
   goal() { [12, 19, 24].forEach((s, i) => this.bell(s, .26, .06 + i * .09, 1)); }
   drain() { [[0, 4], [.16, 2], [.32, -3]].forEach(([t, s]) => this.tone(hz(s), hz(s) * .97, .4, .22, { at: t, rev: .5, type: 'triangle' })); }

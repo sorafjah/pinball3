@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { CFG } from './cfg.js?v=20261228a';
-import { T, shellSeg } from './table.js?v=20261228a';
-import { V, U, wet, tube, polyTube, slab } from './stage.js?v=20261228a';
-import { FIELD, woodTex, turtleTex, fishPlate } from './art.js?v=20261228a';
+import { CFG } from './cfg.js?v=20261229a';
+import { T, shellSeg } from './table.js?v=20261229a';
+import { V, U, wet, tube, polyTube, slab } from './stage.js?v=20261229a';
+import { FIELD, woodTex, turtleTex, fishPlate } from './art.js?v=20261229a';
 const S = o => new THREE.MeshStandardMaterial(o), ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-dt * k));
 const ball = (r, w = 20, h = 14) => new THREE.SphereGeometry(r, w, h);
 const EYE = { w: S({ color: 0xffffff, roughness: .12 }), b: S({ color: 0x0a0f24, roughness: .05 }), l: new THREE.MeshBasicMaterial({ color: 0xffffff }) };
@@ -19,13 +19,13 @@ export class Balls {
       varying vec3 n,w,o; uniform samplerCube cube; uniform sampler2D art,gm; uniform float gk; uniform vec3 tint,uLc[8]; uniform vec4 F,uL[8];
       void main(){ vec3 N=normalize(n), I=normalize(w-cameraPosition), R=reflect(I,N); vec3 e=textureLod(cube,vec3(-R.x,R.y,R.z),1.).rgb*mix(vec3(1.),tint,.6); vec3 c=e;
         if(R.y<.12){ float t=w.y/max(.03,-R.y); vec2 p=w.xz+R.xz*t; vec2 uv=vec2((p.x-F.x)/F.z,(-p.y-F.y)/F.w); vec3 a=texture2D(art,uv).rgb*tint*.95+texture2D(gm,uv).rgb*gk; for(int i=0;i<8;i++){ if(uL[i].w<.004)continue; vec2 d=p-uL[i].xy; a+=uLc[i]*exp(-dot(d,d)/(uL[i].z*uL[i].z))*uL[i].w*.9; } a*=1.15-.5*exp(-t*2.6); c=mix(e*.5,a,smoothstep(.12,-.12,R.y)*(1.-smoothstep(3.,9.,t)*.7)); }
-        float fr=pow(1.-max(0.,dot(-I,N)),3.); c=c*(1.05+.7*fr)*vec3(1.,1.,1.02)+vec3(.03,.04,.06)+fr*.1; c=mix(vec3(dot(c,vec3(.3,.55,.15))),c,.5); c=pow(c,vec3(1.18))*1.5; vec3 hl=normalize(normalize(cameraPosition-w)+normalize(vec3(-.5,.8,.1))); c+=1.6*pow(max(0.,dot(N,hl)),160.);
+        float fr=pow(1.-max(0.,dot(-I,N)),3.); c=c*(1.05+.7*fr)*vec3(1.,1.,1.02)+vec3(.03,.04,.06)+fr*.1; c=mix(vec3(dot(c,vec3(.3,.55,.15))),c,.5); c=pow(c,vec3(1.1))*1.75+vec3(.05); vec3 hl=normalize(normalize(cameraPosition-w)+normalize(vec3(-.5,.8,.1))); c+=1.6*pow(max(0.,dot(N,hl)),160.);
         vec3 q=normalize(o); float a=atan(q.z,q.x), rr=length(q.xz); float sr=.42+.2*cos(a*5.); float st=smoothstep(.03,.0,abs(rr-sr*.95))*step(.0,q.y)+smoothstep(.02,.0,abs(q.y+.35)); c=mix(c,vec3(1.,.72,.25)*(.35+c),st*.55);
         gl_FragColor=vec4(c,1.); #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`.replace('; #include', ';\n#include') });
     this.pool = Array.from({ length: 5 }, () => { const m = new THREE.Mesh(ball(CFG.ball.r, 40, 28), this.mat); m.visible = false; st.s.add(m); return { m, id: 0, tr: [] }; });
-    this.halo = this.pool.map(() => { const h = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: st.glow, color: 0xdff6ff, transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); h.renderOrder = 1; h.visible = false; st.s.add(h); return h; });
+    this.halo = this.pool.map(() => { const h = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.3).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: st.glow, color: 0xdff6ff, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); h.renderOrder = 1; h.visible = false; st.s.add(h); return h; });
     const n = 5 * 14; this.tg = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: st.glow, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), n); this.tg.frustumCulled = false; this.tg.renderOrder = 3; st.s.add(this.tg); this.o = new THREE.Object3D(); this.c = new THREE.Color();
   }
   update(dt, balls) {
@@ -34,8 +34,8 @@ export class Balls {
       const b = balls[i], p = this.pool[i], m = p.m, on = b && b.mode !== 'hold' && b.y > -1.2; m.visible = !!on; this.halo[i].visible = !!on && b.mode === 'free'; if (on) this.halo[i].position.set(b.x, .02 + b.z, -b.y); U.uB.value[i].w = 0; if (!on) { p.tr.length = 0; p.id = 0; for (let j = 0; j < 14; j++) { this.o.scale.setScalar(0); this.o.updateMatrix(); this.tg.setMatrixAt(k++, this.o.matrix); } continue; }
       if (p.id !== b.id) { p.tr.length = 0; p.id = b.id; m.position.copy(V(b.x, b.y, CFG.ball.r + b.z)); }
       const x = b.x, z = -b.y, dx = x - m.position.x, dz = z - m.position.z, d = Math.hypot(dx, dz); if (d > 1e-4) { ax.set(dz / d, 0, -dx / d); m.quaternion.premultiply(q.setFromAxisAngle(ax, d / CFG.ball.r)); } m.position.set(x, CFG.ball.r + b.z, z); U.uB.value[i].set(x, z, Math.max(0, b.z), b.z > -.1 ? 1 : 0);
-      p.tr.unshift([x, m.position.y, z]); if (p.tr.length > 14) p.tr.pop(); const sp = Math.hypot(b.vx, b.vy), f = b.mode === 'rail' ? .5 : THREE.MathUtils.smoothstep(sp, 9, 22);
-      for (let j = 0; j < 14; j++) { const t = p.tr[j], a = t ? f * Math.pow(1 - j / 14, 1.5) : 0; if (t) this.o.position.set(...t); this.o.scale.setScalar(a > .01 ? .95 - j * .045 : 0); this.o.updateMatrix(); this.tg.setMatrixAt(k, this.o.matrix); this.tg.setColorAt(k++, this.c.setRGB(.25 * a, .7 * a, 1 * a)); }
+      p.tr.unshift([x, m.position.y, z]); if (p.tr.length > 14) p.tr.pop(); const sp = Math.hypot(b.vx, b.vy), f = b.mode === 'rail' ? .5 : THREE.MathUtils.smoothstep(sp, 5, 16);
+      for (let j = 0; j < 14; j++) { const t = p.tr[j], a = t ? f * Math.pow(1 - j / 14, 1.5) : 0; if (t) this.o.position.set(...t); this.o.scale.setScalar(a > .01 ? .95 - j * .045 : 0); this.o.updateMatrix(); this.tg.setMatrixAt(k, this.o.matrix); this.tg.setColorAt(k++, this.c.setRGB(.6 * a, .85 * a, 1 * a)); }
     }
     this.tg.instanceMatrix.needsUpdate = true; if (this.tg.instanceColor) this.tg.instanceColor.needsUpdate = true;
   }
@@ -122,7 +122,7 @@ class Chest {
     // 光のすじ（宝が出るとき）
     this.ray = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: U.uT, k: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;uniform float t,k;void main(){float r=length(u)*2.,a=atan(u.y,u.x);float s=.5+.5*sin(a*9.+t*.6);float q=.5+.5*sin(a*14.-t*.45);float v=(s*s*.6+q*q*.4)*(1.-smoothstep(.1,1.,r))*k*.55;gl_FragColor=vec4(1.,.82,.4,v);}' })); this.ray.renderOrder = 8; this.ray.visible = false; st.s.add(this.ray); this.show = 0; this.tm = null;
     // タコ（3Dモデル置き場の「タコ」）
-    const oc = this.oc = new THREE.Group(); oc.position.copy(V(c.x + .05, c.back + .42, 1.28)); oc.scale.setScalar(.5); st.s.add(oc); this.acts = {}; new GLTFLoader().load('./model/octopus.glb?v=20261228a', f => { f.scene.traverse(m => { if (m.isMesh) { m.frustumCulled = false; m.material.roughness = .32; } }); oc.add(f.scene); this.mx = new THREE.AnimationMixer(f.scene); f.animations.forEach(a => this.acts[a.name] = this.mx.clipAction(a)); this.act('idle'); this.octo = true; st.shadow(); }, undefined, () => { });
+    const oc = this.oc = new THREE.Group(); oc.position.copy(V(c.x + .05, c.back + .42, 1.28)); oc.scale.setScalar(.5); st.s.add(oc); this.acts = {}; new GLTFLoader().load('./model/octopus.glb?v=20261229a', f => { f.scene.traverse(m => { if (m.isMesh) { m.frustumCulled = false; m.material.roughness = .32; } }); oc.add(f.scene); this.mx = new THREE.AnimationMixer(f.scene); f.animations.forEach(a => this.acts[a.name] = this.mx.clipAction(a)); this.act('idle'); this.octo = true; st.shadow(); }, undefined, () => { });
   }
   act(k) { const a = this.acts[k]; if (!a || a === this.cur) return; a.reset().play(); if (this.cur) a.crossFadeFrom(this.cur, .3, false); this.cur = a; }
   treasure(n) { if (this.tm) this.st.s.remove(this.tm); this.tm = treasureMesh(this.st, n); this.st.s.add(this.tm); this.show = 3.4; this.act('dance'); }
@@ -148,13 +148,25 @@ class SpinFish {
 }
 class Turtle {
   constructor(st) {
-    const g = this.g = new THREE.Group(); g.position.copy(V(T.turtle.x, T.turtle.y - .35)); st.s.add(g); const b = this.b = new THREE.Group(); g.add(b); const sh = ball(.72, 36, 20), p = sh.attributes.position, uv = sh.attributes.uv; sh.scale(1.06, .58, 1.0); for (let i = 0; i < p.count; i++) { uv.setXY(i, .5 + p.getX(i) / 1.75, .5 - p.getZ(i) / 1.65); if (p.getY(i) < 0) p.setY(i, p.getY(i) * .4); } sh.computeVertexNormals(); st.add(sh, wet(S({ map: turtleTex(), roughness: .24 }), { caus: .3 }), { to: b }).position.y = .24; st.add(new THREE.TorusGeometry(.74, .085, 10, 40).rotateX(Math.PI / 2).scale(1.05, 1, 1), S({ color: 0xf2d98a, roughness: .4 }), { to: b }).position.y = .24;
+    const g = this.g = new THREE.Group(); g.position.copy(V(T.turtle.x, T.turtle.y)); st.s.add(g); const b = this.b = new THREE.Group(); g.add(b); const sh = ball(.72, 36, 20), p = sh.attributes.position, uv = sh.attributes.uv; sh.scale(1.06, .58, 1.0); for (let i = 0; i < p.count; i++) { uv.setXY(i, .5 + p.getX(i) / 1.75, .5 - p.getZ(i) / 1.65); if (p.getY(i) < 0) p.setY(i, p.getY(i) * .4); } sh.computeVertexNormals(); st.add(sh, wet(S({ map: turtleTex(), roughness: .24 }), { caus: .3 }), { to: b }).position.y = .24; st.add(new THREE.TorusGeometry(.74, .085, 10, 40).rotateX(Math.PI / 2).scale(1.05, 1, 1), S({ color: 0xf2d98a, roughness: .4 }), { to: b }).position.y = .24;
     const sk = S({ color: 0x86d977, roughness: .38 }), h = this.h = new THREE.Group(); st.add(ball(.31, 24, 18).scale(1, .95, 1), sk, { to: h }); st.add(tube([[0, -.08, .5], [0, -.04, .2], [0, 0, 0]].map(q => new THREE.Vector3(...q)), .17, 8, 10), sk, { to: h }); for (const s of [-1, 1]) { const e = eye(.13); e.position.set(s * .17, .19, .07); e.rotation.x = -.95; h.add(e); (this.e || (this.e = [])).push(e); } const mth = new THREE.TorusGeometry(.1, .022, 6, 16, Math.PI * .8); mth.rotateZ(Math.PI * 1.1); mth.rotateX(-.95); mth.translate(0, .06, .3); st.add(mth, EYE.b, { to: h }); h.position.set(0, .34, -.86); b.add(h);
     this.f = []; for (const [x, z, s, r] of [[-.72, -.36, 1, .7], [.72, -.36, 1, -.7], [-.6, .5, .7, 2.3], [.6, .5, .7, -2.3]]) { const q = ball(.36, 16, 10); q.scale(.5, .2, 1); q.translate(0, 0, -.26); const m = st.add(q, sk, { to: b }); m.position.set(x, .16, z); m.rotation.y = r; m.scale.setScalar(s); this.f.push({ m, r }); } this.jump = 0; this.on = 1;
   }
   toss() { this.jump = 1; }
-  update(dt, t, awake, st) { this.on = ease(this.on, awake ? 1 : 0, 5, dt); this.jump = Math.max(0, this.jump - dt * 1.8); const j = Math.sin(Math.min(1, (1 - this.jump) * 1.0) * Math.PI) * (this.jump > 0 ? 1 : 0), o = this.on; this.b.position.y = j * .9 + Math.sin(t * 1.6) * .03 - (1 - o) * .06; this.b.rotation.x = -j * .4; this.h.position.z = -.4 - .46 * o; this.h.scale.setScalar(.35 + .65 * o); this.h.rotation.y = Math.sin(t * .9) * .25 * o; this.f.forEach((f, i) => { f.m.scale.setScalar((i < 2 ? 1 : .7) * (.25 + .75 * o)); f.m.rotation.z = (i % 2 ? -1 : 1) * (Math.sin(t * 2.2 + i) * .22 + j * .9) * o; f.m.rotation.y = f.r + Math.sin(t * 1.6 + i) * .12 * o; }); const bl = t % 3.7 < .12 ? .1 : 1; this.e.forEach(e => e.scale.y = bl); st.light(6, 0, .6, 1.4, 0x7dffb0, .12 * o + j * .6); }
+  update(dt, t, awake, st, x) { this.g.position.x = x; this.g.position.y = ease(this.g.position.y, awake ? 0 : -1.5, awake ? 6 : 3, dt); this.g.visible = this.g.position.y > -1.4; this.on = ease(this.on, awake ? 1 : 0, 5, dt); this.jump = Math.max(0, this.jump - dt * 1.8); const j = Math.sin(Math.min(1, (1 - this.jump) * 1.0) * Math.PI) * (this.jump > 0 ? 1 : 0), o = this.on; this.b.position.y = j * .9 + Math.sin(t * 1.6) * .03 - (1 - o) * .06; this.b.rotation.x = -j * .4; this.h.position.z = -.4 - .46 * o; this.h.scale.setScalar(.35 + .65 * o); this.h.rotation.y = Math.sin(t * .9) * .25 * o; this.f.forEach((f, i) => { f.m.scale.setScalar((i < 2 ? 1 : .7) * (.25 + .75 * o)); f.m.rotation.z = (i % 2 ? -1 : 1) * (Math.sin(t * 2.2 + i) * .22 + j * .9) * o; f.m.rotation.y = f.r + Math.sin(t * 1.6 + i) * .12 * o; }); const bl = t % 3.7 < .12 ? .1 : 1; this.e.forEach(e => e.scale.y = bl); st.light(6, x, .4, 1.4, 0x7dffb0, .12 * o + j * .6); }
+}
+// ハリセンボン
+class Puffer {
+  constructor(st) {
+    const g = this.g = new THREE.Group(); st.s.add(g); const b = this.b = new THREE.Group(); g.add(b); const q = ball(1, 40, 28), p = q.attributes.position, c = [], A = new THREE.Color(0xffc23a), B = new THREE.Color(0xfff6dc), C = new THREE.Color(); for (let i = 0; i < p.count; i++) { const y = p.getY(i), s = Math.sin(p.getX(i) * 9 + 1) * Math.sin(p.getZ(i) * 9); C.copy(B).lerp(A, THREE.MathUtils.smoothstep(y, -.25, .1)); if (y > .15 && s > .72) C.set(0xd9791f); c.push(C.r, C.g, C.b); } q.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); this.m = S({ vertexColors: true, roughness: .3, emissive: 0xff9a20, emissiveIntensity: 0 }); st.add(q, this.m, { to: b });
+    const G = [], u = new THREE.Vector3(0, 1, 0); for (let i = 0; i < 90; i++) { const y = 1 - (i + .5) / 90 * 2, r = Math.sqrt(1 - y * y), a = i * 2.39996, d = new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r); if (d.z > .55 && y < .75 && y > -.35 && Math.abs(d.x) < .62) continue; const k = new THREE.ConeGeometry(.055, .3, 6); k.translate(0, .1, 0); k.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(u, d)); k.translate(d.x, d.y, d.z); G.push(k); } this.sp = st.add(mergeGeometries(G), S({ color: 0xffefb8, roughness: .35 }), { to: b });
+    for (const s of [-1, 1]) { const e = eye(.27); e.position.set(s * .42, .46, .74); e.rotation.x = -.6; b.add(e); (this.e || (this.e = [])).push(e); } const mo = new THREE.TorusGeometry(.13, .055, 8, 20); st.add(mo, S({ color: 0xff7f7a, roughness: .4 }), { to: b }).position.set(0, .02, 1.0); this.f = [-1, 1].map(s => { const w = ball(.34, 14, 10); w.scale(1, .16, .7); w.translate(.28, 0, 0); const m = st.add(w, S({ color: 0xff9a3a, roughness: .35 }), { to: b }); m.position.set(s * .92, .05, .1); m.scale.x = s; return m; }); this.sq = 0; this.sv = 0; this.k = 0;
+  }
+  hit() { this.sv = 13; this.k = 1; }
+  update(dt, t, p, st) {
+    const v = p.shown ? p.in : Math.max(0, p.away > 0 ? 0 : p.in); this.g.visible = v > .02; this.sv += (-this.sq * 300 - this.sv * 9) * dt; this.sq += this.sv * dt; this.k = Math.max(0, this.k - dt * 2.5); const s = THREE.MathUtils.clamp(this.sq, -.25, .3); this.g.position.copy(V(p.x, p.y, p.r * .92 + Math.sin(t * 2) * .03 - (1 - v) * 1.6)); this.b.scale.set(p.r * (1 + s), p.r * (1 + s), p.r * (1 + s)); this.b.rotation.y = p.hold > 0 ? Math.sin(t * 30) * .08 : Math.cos(p.ph) * .35; this.sp.scale.setScalar([.93, 1, 1.05][p.n]); this.f.forEach((f, i) => f.rotation.z = (i ? 1 : -1) * Math.sin(t * 9) * .4); this.m.emissiveIntensity = this.k * .5 * st.dim; const bl = t % 3.9 < .12 ? .1 : 1 + p.n * .08; this.e.forEach(e => e.scale.y = bl); st.light(7, p.x, p.y, 1.4, 0xffc24a, v * (.1 + this.k * .6));
+  }
 }
 export class Toys {
-  constructor(st, rail) { this.balls = new Balls(st); this.j = [0, 1, 2].map(i => new Jelly(st, i)); this.w = new Whale(st); wireRail(st, rail); this.sh = new Shells(st); this.c = new Chest(st); this.v = new Vortex(st); this.f = new SpinFish(st); this.t = new Turtle(st); }
+  constructor(st, rail) { this.balls = new Balls(st); this.j = [0, 1, 2].map(i => new Jelly(st, i)); this.w = new Whale(st); wireRail(st, rail); this.sh = new Shells(st); this.c = new Chest(st); this.v = new Vortex(st); this.f = new SpinFish(st); this.t = new Turtle(st); this.p = new Puffer(st); }
 }

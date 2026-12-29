@@ -1,5 +1,5 @@
 // 画面の文字と図。漢字には ふりがな
-import { TR } from './toys.js?v=20261228a';
+import { TR } from './toys.js?v=20261229a';
 const s = (b, v = '0 0 48 48') => `<svg viewBox="${v}" aria-hidden="true">${b}</svg>`;
 export const IC = {
   jelly: s('<path d="M6 25a18 18 0 0136 0q-3 4-6 0-3 4-6 0-3 4-6 0-3 4-6 0-3 4-6 0-3 4-6 0z" fill="currentColor"/><path d="M14 31q4 5 0 11M24 31q4 6 0 13M34 31q4 5 0 11" stroke="currentColor" stroke-width="3.500" fill="none" stroke-linecap="round"/>'),
@@ -26,5 +26,5 @@ export const helpHTML = (easy, playing) => `<div class="card"><h1>３<b>D</b>ピ
 <div class="sp">${playing ? '' : `<button data-e="1" class="${easy ? 'on' : ''}">ゆっくり</button><button data-e="0" class="${easy ? '' : 'on'}">ふつう</button>`}<button data-l>ひかり：<span></span></button></div>
 <button class="go">${playing ? 'つづける' : 'はじめる'}</button></div>`;
 export const goalsHTML = () => ['jelly', 'shell', 'whale'].map((k, i) => `<div class="gl" id="g_${k}" style="--c:${['#ff8df0', '#ffa67a', '#7ad4ff'][i]}">${IC[k]}<em></em></div>`).join('') + `<div id="chestGo">${IC.chest}<span>たからばこへ<br>いれよう！</span></div>`;
-export const lifeHTML = (left, turtle) => `<span aria-label="のこりの たま ${left}">${[0, 1, 2].map(i => `<i class="${i < left ? '' : 'off'}"></i>`).join('')}</span><span aria-label="カメ ${turtle}">${[0, 1, 2].map(i => i < turtle ? IC.turtle : IC.turtle.replace('<svg', '<svg class="off"')).join('')}</span>`;
+export const lifeHTML = (left, turtle) => `<span aria-label="のこりの たま ${left}">${[0, 1, 2].map(i => `<i class="${i < left ? '' : 'off'}"></i>`).join('')}</span><span aria-label="カメ ${turtle}">${[0, 1].map(i => i < turtle ? IC.turtle : IC.turtle.replace('<svg', '<svg class="off"')).join('')}</span>`;
 export const endHTML = (sim, best, isBest, m) => `<div class="card"><h2>${isBest ? 'さいこうきろく！' : 'よく がんばりました'}</h2><div class="big">${sim.score.toLocaleString()}</div><p class="best">いままでの さいこう　${best.toLocaleString()}</p><div class="tr">${TI.map((t, i) => `<div class="${i < sim.treasures ? 'on' : ''}" title="${TR[i]}">${i < sim.treasures ? s(t) : '？'}</div>`).join('')}</div><p class="dp">ふかさ ${m.toLocaleString()}m まで もぐった</p><button class="go b2" id="bCont">つづける <span id="cn">10</span></button><button class="go" id="bAgain">もういちど</button></div>`;

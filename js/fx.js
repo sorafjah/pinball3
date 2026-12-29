@@ -1,7 +1,7 @@
 // 光のつぶ・あわ・波もん・点数の表示
 import * as THREE from 'three';
-import { V } from './stage.js?v=20261228a';
-import { bubbleTex, sparkTex } from './art.js?v=20261228a';
+import { V } from './stage.js?v=20261229a';
+import { bubbleTex, sparkTex } from './art.js?v=20261229a';
 class Pts {
   constructor(st, n, map, add) { this.n = n; this.i = 0; const g = this.g = new THREE.BufferGeometry(); this.p = new Float32Array(n * 3).fill(-99); this.c = new Float32Array(n * 3); this.s = new Float32Array(n); this.v = new Float32Array(n * 3); this.l = new Float32Array(n); this.L = new Float32Array(n).fill(1); this.b = new Float32Array(n); this.gr = new Float32Array(n);
     g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); g.setAttribute('col', new THREE.BufferAttribute(this.c, 3)); g.setAttribute('sz', new THREE.BufferAttribute(this.s, 1)); this.u = { m: { value: map }, h: { value: 600 } };
@@ -22,7 +22,7 @@ export class Fx {
   coins(x, y, h, n) { const c = this.c.set(0xffc84a); for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = 1 + Math.random() * 4; this.sp.add(x, h, -y, Math.cos(a) * s, 5 + Math.random() * 6, Math.sin(a) * s, .3 + Math.random() * .4, .8 + Math.random() * .8, c, -11); } }
   text(s, x, y, big, h = .9) { const e = this.els[this.ei++ % 14], v = this.v.copy(V(x, y, h)).project(this.st.cam), W = this.st.w; const px = Math.max(34, Math.min(W - 34, (v.x + 1) / 2 * W)); e.textContent = s; e.style.left = px + 'px'; e.style.top = (1 - v.y) / 2 * this.st.h + 'px'; e.className = 'pp'; void e.offsetWidth; e.className = 'pp pgo' + (big ? ' pbig' : ''); }
   update(dt, t) {
-    this.amb -= dt; if (this.amb < 0) { this.amb = .16; const s = Math.random() < .5 ? -1 : 1; this.bu.add(.4 + s * (6.4 + Math.random() * 4), -1.5, 3 - Math.random() * 24, 0, .8, 0, .1 + Math.random() * .22, 3.4, this.c.set(0xffffff), 1.1); }
+    this.amb -= dt; if (this.amb < 0) { this.amb = .7; const s = Math.random() < .5 ? -1 : 1; this.bu.add(.4 + s * (6.4 + Math.random() * 4), -1.5, 3 - Math.random() * 24, 0, .8, 0, .1 + Math.random() * .22, 3.4, this.c.set(0xffffff), 1.1); }
     const H = this.st.h * this.st.r.getPixelRatio() / 2 / Math.tan(this.st.cam.fov * Math.PI / 360); for (const p of [this.sp, this.bu, this.gl]) { p.u.h.value = H; p.update(dt); }
     for (const q of this.rings) if (q.l > 0) { q.l -= dt; const u = 1 - Math.max(0, q.l / q.L), e = 1 - Math.pow(1 - u, 3); q.m.scale.setScalar(.6 + q.r * e); q.m.material.opacity = (1 - u) * .7 * this.st.dim; if (q.l <= 0) q.m.visible = false; }
   }

@@ -1,6 +1,6 @@
 // 球の動きと あそびのルール。画面を使わないので node だけでも動く（test/ で数百回あそばせて調べる）。
-import { CFG } from './cfg.js?v=20261228a';
-import { T, buildSegs, railPath } from './table.js?v=20261228a';
+import { CFG } from './cfg.js?v=20261229a';
+import { T, buildSegs, railPath } from './table.js?v=20261229a';
 
 export const TREASURES = 5;
 export class Sim {
@@ -12,6 +12,7 @@ export class Sim {
     this.turtle = this.mode.turtle; this.over = false; this.balls = []; this.timers = [];
     this.flips = T.flip.map(f => ({ ...f, a: CFG.flip.rest, w: 0, on: false }));
     this.combo = 0; this.comboT = 0; this.vort = 0; this.multi = false; this.freeT = 0; this.saves = 0; this.stat = { flips: 0 };
+    this.puff = { x: 0, y: CFG.puff.y, r: CFG.puff.r[0], n: 0, away: 0, ph: 0, hold: 0 }; this.tx = 0;
     this.newGoals(); this.raise(true);
   }
   start() { this.nextBall(); }
@@ -27,7 +28,7 @@ export class Sim {
   add(k, x, y, big) { const v = CFG.score[k] * this.mult; this.score += v; this.emit('score', { v, x, y, big: !!big }); return v; }
   mk(o) { const b = { x: 0, y: 0, z: 0, vx: 0, vy: 0, mode: 'free', field: false, still: 0, cool: 0, aim: 0, id: (this.nid = (this.nid || 0) + 1), ...o }; this.balls.push(b); return b; }
   nextBall() {
-    this.ballNo++; this.multi = false; this.turtle = Math.max(this.turtle, this.easy ? this.mode.turtle : 1);
+    this.ballNo++; this.multi = false; if (this.easy) this.turtle = Math.max(this.turtle, 1);
     this.mk({ x: 5.4, y: 2.2, mode: 'free' }); this.charge = 0; this.charging = false; this.emit('ball', { n: this.ballNo, left: this.left });
   }
   laneBall() { return this.balls.find(b => b.mode === 'free' && !b.field && b.x > 5 && b.y < 3 && Math.abs(b.vy) < 1.5); }
@@ -55,9 +56,26 @@ export class Sim {
       if (f.on ? a >= to : a <= to) { f.w = 0; f.a = to; } else { f.w = w; f.a = a; }
     }
     for (let i = this.timers.length - 1; i >= 0; i--) { const q = this.timers[i]; if ((q.s -= h) <= 0) { this.timers.splice(i, 1); q.f(); } }
+    this.puffer(h); const fall = this.guard && this.balls.find(b => b.mode === 'free' && b.field && b.y < 4 && b.vy < 0); this.tx += ((fall ? Math.max(-.95, Math.min(.95, fall.x)) : this.balls.some(b => b.mode === 'catch') ? this.tx : 0) - this.tx) * Math.min(1, h * (fall ? 16 : 4));
     for (const b of this.balls) this.move(b, h);
     for (let i = 0; i < this.balls.length; i++) for (let j = i + 1; j < this.balls.length; j++) this.pair(this.balls[i], this.balls[j]);
     if (this.balls.some(b => b.dead)) { this.balls = this.balls.filter(b => !b.dead); this.afterDrain(); }
+  }
+  // カメが見はっているか（球が1つのときだけ）
+  get guard() { return this.turtle > 0 && !this.multi && this.balls.length + (this.pending || 0) <= 1; }
+  // ハリセンボン：ゆっくり左右に泳ぐ。当たるたびに ふくらみ、3回めで はじける。宝箱があいている間は 道をあける
+  puffer(h) {
+    const p = this.puff, c = CFG.puff; p.shown = p.away <= 0 && !this.open; if (p.away > 0) { p.away -= h; if (p.away <= 0) { p.n = 0; p.in = 0; } return; }
+    p.in = Math.min(1, (p.in || 0) + (this.open ? -4 : 2) * h); if (p.in < 0) p.in = 0; if (p.hold > 0) p.hold -= h; else p.ph += h * 6.283 / c.period; p.x = Math.sin(p.ph) * c.swing; p.r += (c.r[p.n] - p.r) * Math.min(1, h * 14);
+  }
+  hitPuff(b) {
+    const p = this.puff, dx = b.x - p.x, dy = b.y - p.y, R = p.r + CFG.ball.r, d2 = dx * dx + dy * dy; if (!p.shown || p.in < .9 || d2 >= R * R) return;
+    const d = Math.sqrt(d2) || 1, nx = dx / d, ny = dy / d, vn = b.vx * nx + b.vy * ny; b.x = p.x + nx * R; b.y = p.y + ny * R; if (vn >= 0) return;
+    if (p.cool > this.t) { b.vx -= nx * vn * 1.4; b.vy -= ny * vn * 1.4; return; } p.cool = this.t + .12; p.n++; p.hold = .5;
+    if (p.n > 2) { // はじける：球を 上のほうへ とばす
+      const s = b.x > p.x ? 1 : -1; b.vx = s * (3 + this.rnd() * 3); b.vy = 15 + this.rnd() * 3; b.y = p.y + .3; p.n = 2; p.away = CFG.puff.rest; p.shown = false; this.add('burst', p.x, p.y, true); this.emit('burst', { x: p.x, y: p.y }); return;
+    }
+    const out = Math.max(CFG.puff.kick, -vn * .45); let ox = nx * out, oy = ny * out; if (oy < 0 && Math.abs(ox) < 4.5) ox = (nx < 0 ? -1 : 1) * 4.5; b.vx = ox + b.vx * .2; b.vy = oy; this.add('puff', b.x, b.y); this.emit('puff', { n: p.n, x: p.x, y: p.y });
   }
   pair(a, b) {
     if (a.mode !== 'free' || b.mode !== 'free') return;
@@ -69,6 +87,7 @@ export class Sim {
   move(b, h) {
     if (b.mode === 'rail') return this.onRail(b, h);
     if (b.mode === 'vortex') return this.onVortex(b, h);
+    if (b.mode === 'catch') return this.onCatch(b, h);
     if (b.mode !== 'free') return;
     const r = CFG.ball.r;
     b.vy -= CFG.gravity * h; const k = 1 - CFG.drag * h; b.vx *= k; b.vy *= k;
@@ -93,7 +112,9 @@ export class Sim {
       const out = Math.max(CFG.bumper.kick, -vn * .6), a = (this.rnd() - .5) * .16; b.vx += nx * (out - vn) - ny * a * out; b.vy += ny * (out - vn) + nx * a * out;
       this.jelly(i, b, nx, ny);
     }
-    for (let i = 0; i < 2; i++) this.hitFlip(b, i);
+    if (!(b.z > .25)) for (let i = 0; i < 2; i++) this.hitFlip(b, i);
+    this.hitPuff(b);
+    if (b.field && b.vy < 0 && b.y < 1.15 && b.y > -.3 && Math.abs(b.x) < 1.6 && this.guard) { b.mode = 'catch'; b.ct = 0; b.cx = b.x; b.cy = b.y; this.turtle--; this.catching = true; this.emit('turtleCatch', { left: this.turtle }); return; }
     // クジラの口・宝箱・うずしお・くるくる魚・内がわの道
     if (b.x > T.whale.x0 && b.x < T.whale.x1 && b.y > T.whale.y && b.y < 10.6 && !b.dead) return this.whale(b);
     const c = T.chest; if (this.open && b.x > c.x - c.mw && b.x < c.x + c.mw && b.y > c.y + .15 && b.y < c.y + .9) return this.treasure(b);
@@ -156,24 +177,28 @@ export class Sim {
   onVortex(b, h) {
     const V = T.vortex; b.vt += h; const u = Math.min(1, b.vt / 1.1); b.va += (7 + 14 * u) * h; b.vr += ((1 - u) * .55 + .04 - b.vr) * 8 * h; b.x = V.x + Math.cos(b.va) * b.vr; b.y = V.y + Math.sin(b.va) * b.vr; b.z = -u * u * .55;
     if (b.vt > 1.45) {
-      b.mode = 'free'; b.z = .01; b.vz = 5; b.cool = 1.6; b.x = V.x; b.y = V.y; b.vx = 7 + this.rnd() * 3; b.vy = 4 + this.rnd() * 3; this.vort++; this.add('vortex', V.x, V.y, true); const gift = this.vort % 3 === 0 && this.turtle < 3; if (gift) this.turtle++; this.emit('vortexOut', { gift });
+      b.mode = 'free'; b.z = .01; b.vz = 5; b.cool = 1.6; b.x = V.x; b.y = V.y; b.vx = 7 + this.rnd() * 3; b.vy = 4 + this.rnd() * 3; this.vort++; this.add('vortex', V.x, V.y, true); const gift = this.vort % CFG.gift === 0 && this.turtle < CFG.turtleMax; if (gift) this.turtle++; this.emit('vortexOut', { gift });
     }
   }
   treasure(b) {
     const c = T.chest; b.mode = 'hold'; b.x = c.x; b.y = c.y + .6; b.vx = b.vy = 0; this.open = false; this.door(true); const n = this.treasures++;
-    this.add('treasure', c.x, c.y, true); this.emit('treasure', { n }); this.freeT = Math.max(this.freeT, 8);
+    this.add('treasure', c.x, c.y, true); this.emit('treasure', { n }); this.freeT = Math.max(this.freeT, 3);
     this.later(3.4, () => {
       b.dead = true; b.moved = true; this.depth++; this.newGoals(); this.multi = true; this.freeT = CFG.save.multi; this.emit('dive', { depth: this.depth });
       for (let i = 0; i < 3; i++) { this.pending = (this.pending || 0) + 1; this.later(.25 + i * .45, () => { this.pending--; const s = i % 2 ? 1 : -1; this.mk({ x: c.x + s * .3, y: c.y - .35, vx: s * (3 + this.rnd()), vy: -2, field: true, cool: .5 }); this.emit('spit', { i }); }); }
     });
   }
+  // カメの こうらで うけとめて、はねの上へ なげかえす
+  onCatch(b, h) {
+    b.ct += h; const u = Math.min(1, b.ct / .16), y = T.turtle.y, top = .6; b.vx = b.vy = 0; b.x = b.cx + (this.tx - b.cx) * u; b.y = b.cy + (y - b.cy) * u; b.z = top * u + Math.sin(u * Math.PI) * .25 + (b.ct > .16 ? Math.abs(Math.sin((b.ct - .16) * 14)) * .1 * Math.max(0, 1 - (b.ct - .16) * 3) : 0);
+    if (b.ct > .75) { b.mode = 'free'; const s = this.rnd() < .5 ? -1 : 1; b.vx = s * (1.6 + this.rnd() * 2); b.vy = 19 + this.rnd() * 2; b.vz = 6.5; this.catching = false; this.emit('turtleToss', {}); }
+  }
   drain(b) {
     if (b.dead) return;
     const other = this.balls.filter(q => q !== b && !q.dead).length + (this.pending || 0);
-    const free = this.freeT > 0; if (free || (this.turtle > 0 && !other)) {
-      if (!free) this.turtle--; b.mode = 'hold'; b.x = T.turtle.x; b.y = -.9; b.vx = b.vy = 0; this.emit('turtleCatch', { free, left: this.turtle });
-      this.later(.75, () => { b.mode = 'free'; b.y = T.turtle.y + .3; b.x = T.turtle.x; const s = this.rnd() < .5 ? -1 : 1; b.vx = s * (2.2 + this.rnd() * 2.4); b.vy = 19 + this.rnd() * 2; b.z = .01; b.vz = 9; this.emit('turtleToss', {}); this.saves++; });
-      return;
+    // 打ってすぐ落ちたときは、打ち出し口に もどす
+    if (this.freeT > 0) {
+      Object.assign(b, { x: 5.4, y: 2.2, z: 0, vx: 0, vy: 0, vz: 0, field: false, still: 0, id: ++this.nid }); if (!other) this.freeT = 0; else b.vy = 22 + this.rnd() * 2; this.emit('again', { auto: !!other }); return;
     }
     b.dead = true; this.emit('drain', { x: b.x, last: !other });
   }
