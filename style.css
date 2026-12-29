@@ -35,7 +35,7 @@ rt{font-size:.5em;font-weight:400}
 .hint{position:fixed;bottom:calc(9% + var(--sab));width:76px;height:76px;border-radius:50%;border:3px solid #fff;background:#0a235066;opacity:0;transition:opacity .4s;pointer-events:none;display:grid;place-items:center}.hint.on{opacity:.92;animation:bob .95s ease-in-out infinite}
 .hint i{width:0;height:0;border:15px solid transparent;border-bottom:21px solid #fff;margin-top:-16px}
 #hintL{left:calc(5% + var(--sal))}#hintR{right:calc(5% + var(--sar))}
-#pullHint{position:fixed;right:calc(17% + var(--sar));bottom:calc(16% + var(--sab));pointer-events:none;text-align:center;font-weight:700;font-size:17px;line-height:1.25;-webkit-text-stroke:5px #0a2350;paint-order:stroke fill}
+#pullHint{position:fixed;right:calc(17% + var(--sar));bottom:calc(27% + var(--sab));pointer-events:none;text-align:center;font-weight:700;font-size:17px;line-height:1.25;-webkit-text-stroke:5px #0a2350;paint-order:stroke fill}
 #pullHint p{margin:3px 0 7px}#pullHint>i{display:block;margin:auto;width:46px;height:46px;border-radius:50%;border:4px solid #fff;background:#ffd16688;animation:press 1.5s ease-in-out infinite}
 @keyframes press{0%,100%{transform:scale(1.25);opacity:.6}40%,70%{transform:scale(.8);opacity:1}}
 #pw{width:62px;height:13px;margin:auto;border-radius:7px;border:2px solid #fff;background:#0a2350;overflow:hidden}#pw u{display:block;height:100%;width:0;background:linear-gradient(90deg,#7df5c8,var(--gold),var(--coral))}

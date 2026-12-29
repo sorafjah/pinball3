@@ -1,7 +1,7 @@
 // 光のつぶ・あわ・波もん・点数の表示
 import * as THREE from 'three';
-import { V } from './stage.js?v=20261229a';
-import { bubbleTex, sparkTex } from './art.js?v=20261229a';
+import { V } from './stage.js?v=20261229b';
+import { bubbleTex, sparkTex } from './art.js?v=20261229b';
 class Pts {
   constructor(st, n, map, add) { this.n = n; this.i = 0; const g = this.g = new THREE.BufferGeometry(); this.p = new Float32Array(n * 3).fill(-99); this.c = new Float32Array(n * 3); this.s = new Float32Array(n); this.v = new Float32Array(n * 3); this.l = new Float32Array(n); this.L = new Float32Array(n).fill(1); this.b = new Float32Array(n); this.gr = new Float32Array(n);
     g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); g.setAttribute('col', new THREE.BufferAttribute(this.c, 3)); g.setAttribute('sz', new THREE.BufferAttribute(this.s, 1)); this.u = { m: { value: map }, h: { value: 600 } };

@@ -1,6 +1,6 @@
 // 球の動きと あそびのルール。画面を使わないので node だけでも動く（test/ で数百回あそばせて調べる）。
-import { CFG } from './cfg.js?v=20261229a';
-import { T, buildSegs, railPath } from './table.js?v=20261229a';
+import { CFG } from './cfg.js?v=20261229b';
+import { T, buildSegs, railPath } from './table.js?v=20261229b';
 
 export const TREASURES = 5;
 export class Sim {
@@ -31,15 +31,17 @@ export class Sim {
     this.ballNo++; this.multi = false; if (this.easy) this.turtle = Math.max(this.turtle, 1);
     this.mk({ x: 5.4, y: 2.2, mode: 'free' }); this.charge = 0; this.charging = false; this.emit('ball', { n: this.ballNo, left: this.left });
   }
-  laneBall() { return this.balls.find(b => b.mode === 'free' && !b.field && b.x > 5 && b.y < 3 && Math.abs(b.vy) < 1.5); }
+  laneBall() { return this.balls.find(b => b.mode === 'free' && !b.field && b.x > 5 && b.y < 3 && (this.charging || Math.abs(b.vy) < 1.5)); }
+  // ばねの下がりぐあい：はじめに ぐっと下がり、だんだん重くなる
+  get draw() { return this.charging ? 1 - Math.pow(1 - this.charge, 1.7) : 0; }
   get waiting() { return !!this.laneBall(); }
   flip(i, on) {
     const f = this.flips[i]; if (f.on === on) return; f.on = on; this.emit(on ? 'flipUp' : 'flipDn', { i }); if (on) this.stat.flips++;
   }
   pull(on) {
     if (on) { if (this.waiting) this.charging = true; return; }
-    if (!this.charging) return; this.charging = false; const b = this.laneBall(), p = this.charge; this.charge = 0;
-    if (b) { b.vy = CFG.launch.min + (CFG.launch.max - CFG.launch.min) * p; b.y += .02; this.freeT = Math.max(this.freeT, CFG.save.start); this.emit('launch', { p }); }
+    if (!this.charging) return; const b = this.laneBall(), p = this.charge, dn = this.draw * CFG.launch.pull; this.charging = false; this.charge = 0;
+    if (b) { const v = CFG.launch.min + (CFG.launch.max - CFG.launch.min) * p; b.vy = Math.sqrt(v * v + 2 * CFG.gravity * dn); b.y += .02; this.freeT = Math.max(this.freeT, CFG.save.start); this.emit('launch', { p }); }
   }
   step(dt) {
     if (this.over) return; const h = CFG.step; this.acc += Math.min(dt, 1 / 30) * this.mode.speed * (1 + Math.min(4, this.depth) * (this.easy ? .01 : CFG.deeper));
@@ -96,8 +98,9 @@ export class Sim {
     if (b.cool > 0) b.cool -= h; if (b.touch > 0) b.touch -= h;
     if (!b.field && b.x < 4.85) b.field = true;
     // 打ち出し口の底（ばね）
-    if (b.x > T.R && b.y < T.laneY + r + (1 - (this.charging ? this.charge : 0)) * .3 && !b.field) {
-      const fl = T.laneY + r + (1 - (this.charging ? this.charge : 0)) * .3; if (b.y < fl) { b.y = fl; if (b.vy < 0) { if (b.vy < -2) this.emit('hit', { x: b.x, y: b.y, v: -b.vy, k: 'wall' }); b.vy = b.vy < -.8 ? -b.vy * .25 : 0; } }
+    if (b.x > T.R && !b.field) {
+      const fl = T.laneY + r - this.draw * CFG.launch.pull;
+      if (this.charging && b.y < T.laneY + r + .1) { b.y = fl; b.vy = 0; } else if (b.y < fl && b.vy <= 0) { b.y = fl; if (b.vy < -2) this.emit('hit', { x: b.x, y: b.y, v: -b.vy, k: 'wall' }); b.vy = b.vy < -.8 ? -b.vy * .25 : 0; }
     }
     for (const s of this.rows[Math.max(0, Math.min(22, Math.floor(b.y) + 3))] || []) {
       if (!s.on || (s.field && !b.field) || b.x < s.ax - r || b.x > s.bx + r || b.y < s.ay - r || b.y > s.by + r) continue;

@@ -1,8 +1,9 @@
 // 海の底・台・光・カメラ
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { T, arcPts, guideL, guideR, slingL, slingR, shellBase } from './table.js?v=20261229a';
-import { FIELD, LAMPS, fieldArt, caustic, glowTex, lampTex, woodTex, apronTex, canvas, tex, rng } from './art.js?v=20261229a';
+import { CFG } from './cfg.js?v=20261229b';
+import { T, arcPts, guideL, guideR, slingL, slingR, shellBase } from './table.js?v=20261229b';
+import { FIELD, LAMPS, fieldArt, caustic, glowTex, lampTex, woodTex, apronTex, canvas, tex, rng } from './art.js?v=20261229b';
 
 export const V = (x, y, h = 0) => new THREE.Vector3(x, h, -y);
 export const ZONES = [
@@ -98,16 +99,23 @@ export class Stage {
     // 手前のカバー（両がわ）
     const ap = tex(canvas(4, 4)); this.apron = new THREE.MeshStandardMaterial({ color: 0xffffff, map: ap, roughness: .28, metalness: .3 }); const a1 = [[-5, -1.55], [T.LANE, -1.55], [T.LANE, -.72], [-5, -.72]], ag = slab(a1, .5, .66, .04), au = ag.attributes.uv, ps = ag.attributes.position; for (let i = 0; i < au.count; i++) au.setXY(i, (ps.getX(i) + 5) / 10.8, (-ps.getZ(i) + 1.55) / .83); this.add(ag, this.apron);
     for (const s of [-1, 1]) { const P = [[-5, -.75], [-1.75, -.75], [-1.95, .2], [-5, 1.55]].map(([x, y]) => [x * -s * -1, y]); this.add(slab(s < 0 ? P : P.map(([x, y]) => [-x, y]).reverse().map(([x, y]) => [-x, y]), .46, .62, .04), M.navy); this.add(polyTube([V(s * 5, 1.55, .6), V(s * 1.95, .2, .6), V(s * 1.75, -.75, .6)], .06), M.brass); }
-    document.fonts?.load('700 92px "BIZ UDPGothic"', '３Dピンボール').catch(() => {}).finally(() => { this.apron.map = apronTex('"BIZ UDPGothic",sans-serif'); this.apron.needsUpdate = true; });
+    this.apron.map = apronTex(); this.apron.needsUpdate = true;
+    // 左右の おしボタン
+    this.btn = [-1, 1].map(k => {
+      const g = new THREE.Group(), cap = new THREE.Group(); g.position.copy(V(k * 3.35, -.42, .6)); this.s.add(g); g.add(cap);
+      const ring = new THREE.LatheGeometry([[.98, 0], [1.2, 0], [1.2, .14], [1.13, .22], [1.0, .2], [.96, .08]].map(q => new THREE.Vector2(...q)), 56); this.add(ring, this.M.brass, { to: g }); this.add(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2).translate(0, .02, 0), new THREE.MeshBasicMaterial({ color: 0x07122e }), { to: g, cast: false });
+      const m = new THREE.MeshStandardMaterial({ color: 0xff5468, roughness: .2, emissive: 0xff2f4a, emissiveIntensity: .25 }), dome = new THREE.LatheGeometry([[.92, -.3], [.92, .3], [.88, .4], [.76, .48], [.5, .54], [0, .57]].map(q => new THREE.Vector2(...q)), 56); this.add(dome, m, { to: cap });
+      const s = new THREE.Shape(); s.moveTo(k * .5, 0); s.lineTo(-k * .02, .46); s.lineTo(-k * .02, .18); s.lineTo(-k * .46, .18); s.lineTo(-k * .46, -.18); s.lineTo(-k * .02, -.18); s.lineTo(-k * .02, -.46); s.closePath(); const ag = new THREE.ExtrudeGeometry(s, { depth: .05, bevelSize: .03, bevelThickness: .03, bevelSegments: 2 }); ag.rotateX(-Math.PI / 2); ag.translate(0, .5, 0); this.add(ag, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .3, emissive: 0xffffff, emissiveIntensity: .35, side: 2 }), { to: cap }); return { cap, m, k: 0 };
+    });
     // 打ち出しのばね
     const h = []; for (let i = 0; i <= 90; i++) { const a = i / 90 * Math.PI * 2 * 8; h.push(new THREE.Vector3(Math.cos(a) * .2, .3 + Math.sin(a) * .2, -(i / 90))); } this.spring = this.add(tube(h, .035, 260, 6), M.steel); this.spring.position.set(5.4, 0, -.1);
-    this.plunge = new THREE.Group(); const rod = new THREE.CylinderGeometry(.09, .09, 3.6, 12); rod.rotateX(Math.PI / 2); rod.translate(0, .3, 1.75); this.add(rod, M.steel, { to: this.plunge }); const cap = new THREE.CylinderGeometry(.26, .26, .16, 20); cap.rotateX(Math.PI / 2); cap.translate(0, .3, 0); this.add(cap, M.rubber, { to: this.plunge }); const kn = new THREE.SphereGeometry(.34, 24, 16); kn.translate(0, .3, 3.55); this.add(kn, new THREE.MeshStandardMaterial({ color: 0xff4d5e, roughness: .16 }), { to: this.plunge }); this.s.add(this.plunge); this.pull(0);
+    this.plunge = new THREE.Group(); this.knob = new THREE.Group(); this.s.add(this.knob); const rod = new THREE.CylinderGeometry(.09, .09, 1.6, 12); rod.rotateX(Math.PI / 2); rod.translate(5.4, .1, 1.7); this.add(rod, M.steel, { to: this.knob }); const cap = new THREE.CylinderGeometry(.26, .26, .16, 20); cap.rotateX(Math.PI / 2); cap.translate(0, .3, 0); this.add(cap, M.rubber, { to: this.plunge }); const kn = new THREE.SphereGeometry(.34, 24, 16); kn.translate(5.4, .1, 2.45); this.add(kn, new THREE.MeshStandardMaterial({ color: 0xff4d5e, roughness: .16 }), { to: this.knob }); this.s.add(this.plunge); this.pull(0);
     // フリッパー
     this.fl = T.flip.map((f, i) => { const g = new THREE.Group(), L = 2, mk = (r0, r1) => { const s = new THREE.Shape(), a = Math.acos((r0 - r1) / L); s.absarc(0, 0, r0, a, Math.PI * 2 - a, false); s.absarc(L, 0, r1, -a, a, false); s.closePath(); return s; }, e = (r0, r1, h0, h1, b) => { const q = new THREE.ExtrudeGeometry(mk(r0, r1), { depth: h1 - h0, bevelSize: b, bevelThickness: b, bevelSegments: 4, curveSegments: 20 }); q.translate(0, 0, h0); q.rotateX(-Math.PI / 2); return q; };
       this.add(e(.25, .15, .14, .4, .02), M.rubber, { to: g }); this.add(e(.17, .08, .1, .5, .04), M.cream, { to: g }); const c = new THREE.CylinderGeometry(.13, .15, .14, 20); c.translate(0, .6, 0); this.add(c, M.brass, { to: g }); g.position.copy(V(f.x, f.y)); if (i) { g.scale.x = -1; g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.side = 2; } }); } this.s.add(g); return g; });
   }
   rockSlab(P, h0, h1) { const g = slab(P, h0, h1, .09), n = g.attributes.position.count, c = new Float32Array(n * 3), p = g.attributes.position; for (let i = 0; i < n; i++) { const k = .75 + .35 * Math.sin(p.getX(i) * 5 + p.getZ(i) * 3.3); c[i * 3] = k * 1.05; c[i * 3 + 1] = k; c[i * 3 + 2] = k * 1.1; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; }
-  pull(k) { const y = T.laneY + .0 + (1 - k) * .3 - .02; this.plunge.position.set(5.4, 0, -(y - .06)); this.spring.scale.z = y - .06 + .9; this.spring.position.z = .9; }
+  pull(k) { const y = T.laneY - k * CFG.launch.pull - .02, L = y - .06 + .95; this.plunge.position.set(5.4, 0, -(y - .06)); this.spring.scale.z = L; this.spring.position.z = .95; this.knob.position.z = k * .62; }
   lamps() {
     this.L = LAMPS.map(l => ({ ...l, v: 0, to: 0, col: new THREE.Color(l.c) })); this.Lm = {};
     for (const s of ['arrow', 'dot', 'star']) { const A = this.L.filter(l => l.s === s), g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ map: lampTex(s), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }), A.length); A.forEach((l, i) => { const o = new THREE.Object3D(); o.position.copy(V(l.x, l.y, .012)); o.rotation.y = l.a; o.scale.setScalar(l.r * 3); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, new THREE.Color(0)); l.m = m; l.n = i; }); m.renderOrder = 2; m.frustumCulled = false; this.s.add(m); this.Lm[s] = m; }
@@ -154,6 +162,8 @@ export class Stage {
     const o = this._o || (this._o = new THREE.Object3D()); this.scare = Math.max(0, (this.scare || 0) - dt * .5); this.fa = (this.fa || 0) + dt * (.07 + this.scare * .3); this.fd.forEach((f, i) => { const s = f.sc, a = this.fa * (s % 2 ? -1 : 1) * (1 + s * .13) + s * 1.7 - f.a * (s % 2 ? -1 : 1), rx = 8.2 + f.r + (s % 2), rz = 12.2 + f.r, x = .4 + Math.cos(a) * rx, zz = -8.4 + Math.sin(a) * rz; o.position.set(x, .2 + s * .5 + f.h + Math.sin(t + i) * .15, zz); const dir = (s % 2 ? -1 : 1), vx = -Math.sin(a) * rx * dir, vz = Math.cos(a) * rz * dir; o.rotation.set(0, Math.atan2(-vz, vx), 0); o.scale.setScalar(f.s); o.updateMatrix(); this.fish.setMatrixAt(i, o.matrix); }); this.fish.instanceMatrix.needsUpdate = true;
     const b = this.base; if (b) { this.cam.position.set(b.tx, Math.sin(b.pitch) * b.d, -b.ty + Math.cos(b.pitch) * b.d); this.cam.lookAt(b.tx, 0, -b.ty); }
   }
+  // on=押している、hot=いま押してほしい
+  buttons(dt, t, on, hot) { this.btn.forEach((b, i) => { b.k += ((on[i] ? 1 : 0) - b.k) * Math.min(1, dt * (on[i] ? 60 : 18)); const p = hot ? .5 + .5 * Math.sin(t * 5) : 0; b.cap.position.y = -.3 * b.k + p * .06 * (1 - b.k); b.m.emissiveIntensity = (.22 + p * .35 + b.k * .75) * (.5 + .5 * this.dim); }); }
   shadow() { this.r.shadowMap.needsUpdate = true; }
   render() { this.r.render(this.s, this.cam); }
 }

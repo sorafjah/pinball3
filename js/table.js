@@ -1,6 +1,6 @@
 // 盤の形。物理（sim.js）と見た目（stage.js, toys.js）が同じ数字を使う。x=右、y=おく。
 export const T = {
-  L: -5, R: 5, LANE: 5.8, laneY: 1.62,
+  L: -5, R: 5, LANE: 5.8, laneY: 1.95,
   arc: { x: .4, y: 12.4, rx: 5.4, ry: 5 },
   gate: [5, 13.25, 5.46, 14.22],
   flip: [{ x: -2.52, y: 2.35, s: 1 }, { x: 2.52, y: 2.35, s: -1 }],

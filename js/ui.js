@@ -1,5 +1,5 @@
 // 画面の文字と図。漢字には ふりがな
-import { TR } from './toys.js?v=20261229a';
+import { TR } from './toys.js?v=20261229b';
 const s = (b, v = '0 0 48 48') => `<svg viewBox="${v}" aria-hidden="true">${b}</svg>`;
 export const IC = {
   jelly: s('<path d="M6 25a18 18 0 0136 0q-3 4-6 0-3 4-6 0-3 4-6 0-3 4-6 0-3 4-6 0-3 4-6 0z" fill="currentColor"/><path d="M14 31q4 5 0 11M24 31q4 6 0 13M34 31q4 5 0 11" stroke="currentColor" stroke-width="3.500" fill="none" stroke-linecap="round"/>'),

@@ -1,10 +1,10 @@
-import { CFG, VERSION } from './cfg.js?v=20261229a';
-import { Sim } from './sim.js?v=20261229a';
-import { Stage, ZONES } from './stage.js?v=20261229a';
-import { Toys, TR } from './toys.js?v=20261229a';
-import { Fx } from './fx.js?v=20261229a';
-import { Audio2 } from './audio.js?v=20261229a';
-import { IC, helpHTML, goalsHTML, lifeHTML, endHTML } from './ui.js?v=20261229a';
+import { CFG, VERSION } from './cfg.js?v=20261229b';
+import { Sim } from './sim.js?v=20261229b';
+import { Stage, ZONES } from './stage.js?v=20261229b';
+import { Toys, TR } from './toys.js?v=20261229b';
+import { Fx } from './fx.js?v=20261229b';
+import { Audio2 } from './audio.js?v=20261229b';
+import { IC, helpHTML, goalsHTML, lifeHTML, endHTML } from './ui.js?v=20261229b';
 
 const $ = i => document.getElementById(i), sim = new Sim(), st = new Stage($('c')), toys = new Toys(st, sim.rail), fx = new Fx(st, $('pops')), au = new Audio2();
 const G = { state: 'title', easy: false, best: 0, shown: 0, t: 0, dim: 1, hintT: 0, taps: [0, 0], playing: false, contT: 0 };
@@ -83,14 +83,14 @@ function frame(dt) {
   G.t += dt; const play = G.state === 'play'; if (play) { sim.step(dt); drainEvents(); }
   if (G.state === 'end' && G.contT > 0) { G.contT -= dt; const n = $('cn'); if (n) n.textContent = Math.ceil(Math.max(0, G.contT)); if (G.contT <= 0) $('bCont')?.remove(); }
   const t = G.t, fb = sim.balls.find(b => b.mode === 'free' && b.field) || sim.balls[0]; if (msgT > 0 && (msgT -= dt) <= 0) $('msg').classList.remove('on');
-  sim.flips.forEach((f, i) => { if (st.fl[i].rotation.y !== f.a * f.s) { st.fl[i].rotation.y = f.a * f.s; st.shadow(); } }); st.pull(sim.charging ? sim.charge : 0);
+  sim.flips.forEach((f, i) => { if (st.fl[i].rotation.y !== f.a * f.s) { st.fl[i].rotation.y = f.a * f.s; st.shadow(); } }); st.pull(sim.draw);
   toys.balls.update(dt, sim.balls); toys.j.forEach(j => j.update(dt, t, st)); toys.w.update(dt, t, st); const a = toys.sh.update(Math.min(dt, .02), t, sim.segs.filter(s => s.kind === 'shell'), st), b = toys.c.update(dt, t, sim.open, fb); if (a || b) st.shadow(); toys.v.update(dt, t, toys.von && sim.balls.some(b => b.mode === 'vortex'), st); toys.f.update(dt); toys.t.update(dt, t, sim.guard || sim.catching || toys.t.jump > .1, st, sim.tx); toys.p.update(dt, t, sim.puff, st);
   // 流れるランプ：つぎに ねらう所へ
   if (!sim.balls.some(b => b.mode === 'catch')) sim.catching = false;
   const w = k => .35 + .65 * Math.max(0, Math.sin(t * 4 - k * 1.1)), g = sim.goal; for (let i = 0; i < 3; i++) { st.lamp('whale', i, g.whale.n < g.whale.need ? .45 : .06); st.lamp('chest', i, sim.open ? w(i) : .06); }
   fx.update(dt, t); if (G.shown < sim.score) { G.shown = Math.min(sim.score, G.shown + Math.max(10, Math.ceil((sim.score - G.shown) * Math.min(1, dt * 9) / 10) * 10)); showScore(); } else if (G.shown > sim.score) { G.shown = sim.score; showScore(); }
   const wait = play && sim.waiting; $('pullHint').hidden = !wait; if (wait) $('pw').firstChild.style.width = (sim.charging ? sim.charge * 100 : 0) + '%'; if (sim.charging && (pk -= dt) < 0) { pk = .06; au.pull(sim.charge); }
-  const hot = play && !wait && fb && fb.y < 7 && fb.mode === 'free'; $('hintL').classList.toggle('on', !!(hot && G.taps[0] < 3)); $('hintR').classList.toggle('on', !!(hot && G.taps[1] < 3));
+  const hot = play && !wait && fb && fb.y < 7 && fb.mode === 'free'; st.buttons(dt, t, sim.flips.map(f => f.on), !!hot && Math.min(...G.taps) < 6);
   let sp = 0, rail = false; if (play) for (const b of sim.balls) { if (b.mode === 'rail') { rail = true; sp = Math.max(sp, 12); } else if (b.mode === 'free') sp = Math.max(sp, Math.hypot(b.vx, b.vy)); } au.roll(sp, rail); au.tick(play); st.update(dt, t, play ? fb : null); G.frames++;
 }
 let last = 0, slow = 0, n = 0, auto = true;

@@ -87,7 +87,6 @@ export function fishPlate() {
   g.beginPath(); g.moveTo(140, 60); g.quadraticCurveTo(230, -20, 320, 60); g.fill(); g.stroke(); g.beginPath(); g.ellipse(220, 142, 200, 104, 0, 0, 7); g.fill(); g.save(); g.clip(); g.fillStyle = '#fff'; for (const x of [140, 268, 372]) { g.beginPath(); g.ellipse(x, 140, x === 140 ? 26 : 20, 130, 0, 0, 7); g.fill(); g.stroke(); } g.restore(); g.beginPath(); g.ellipse(220, 142, 200, 104, 0, 0, 7); g.stroke();
   g.fillStyle = '#fff'; g.beginPath(); g.arc(80, 118, 25, 0, 7); g.fill(); g.lineWidth = 6; g.stroke(); g.fillStyle = '#121732'; g.beginPath(); g.arc(75, 120, 14, 0, 7); g.fill(); g.lineWidth = 7; g.beginPath(); g.arc(62, 165, 22, .2, 1.4); g.stroke(); return tex(c);
 }
-export function apronTex(font) {
-  const c = canvas(1024, 256), g = c.getContext('2d'), b = g.createLinearGradient(0, 0, 0, 256); b.addColorStop(0, '#0e2c5e'); b.addColorStop(1, '#081a3f'); g.fillStyle = b; g.fillRect(0, 0, 1024, 256); g.strokeStyle = '#f0c65a'; g.lineWidth = 6; g.strokeRect(12, 12, 1000, 232);
-  g.fillStyle = '#ffe9b0'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 92px ${font}`; g.fillText('３Dピンボール３', 512, 132); return tex(c);
+export function apronTex() {
+  const c = canvas(1024, 128), g = c.getContext('2d'), b = g.createLinearGradient(0, 0, 0, 128); b.addColorStop(0, '#12386f'); b.addColorStop(1, '#0a2048'); g.fillStyle = b; g.fillRect(0, 0, 1024, 128); return tex(c);
 }
